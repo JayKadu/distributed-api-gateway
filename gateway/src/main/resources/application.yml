@@ -1,0 +1,94 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 500ms
+  cloud:
+    gateway:
+      metrics:
+        enabled: false   # we export our own gateway_requests_seconds histogram instead
+      httpclient:
+        connect-timeout: 1000
+        response-timeout: 5s
+        pool:
+          max-connections: 2000
+          max-idle-time: 30s
+      routes:
+        - id: users
+          uri: ${USERS_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/users/**,/api/users
+        - id: orders
+          uri: ${ORDERS_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/orders/**,/api/orders
+        - id: products
+          uri: ${PRODUCTS_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/products/**,/api/products
+
+gateway:
+  jwt:
+    # Override with JWT_SECRET in any real deployment. Must be >= 32 bytes.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    issuer: api-gateway
+    ttl: 1h
+  auth:
+    demo-mode: ${DEMO_MODE:true}
+    demo-password: ${DEMO_PASSWORD:demo}
+    users:
+      - username: alice
+        password: alice123
+        tier: free
+        roles: [USER]
+      - username: bob
+        password: bob123
+        tier: pro
+        roles: [USER]
+      - username: admin
+        password: admin123
+        tier: pro
+        roles: [USER, ADMIN]
+  rate-limit:
+    default-algorithm: TOKEN_BUCKET
+    redis-timeout: 100ms
+    fail-open: true
+    config-refresh: 2s
+    tiers:
+      free:
+        limit: 20
+        window-seconds: 10
+        burst: 10
+      pro:
+        limit: 600
+        window-seconds: 10
+        burst: 100
+      # Generous tier for throughput benchmarks: measures gateway overhead, not rejections.
+      bench:
+        limit: 1000000
+        window-seconds: 1
+        burst: 1000000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com.apigw: INFO

@@ -1,0 +1,20 @@
+server:
+  port: ${PORT:8081}
+
+service:
+  name: ${SERVICE_NAME:users}
+  latency-ms: ${LATENCY_MS:2}
+  jitter-ms: ${JITTER_MS:3}
+
+spring:
+  application:
+    name: ${service.name}-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
