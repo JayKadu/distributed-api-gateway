@@ -1,5 +1,7 @@
 # Distributed API Gateway
 
+[![CI](https://github.com/JayKadu/distributed-api-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/JayKadu/distributed-api-gateway/actions/workflows/ci.yml)
+
 An API gateway in **Java 17 / Spring Boot 3 (Spring Cloud Gateway, reactive)** that sits in front of backend services and handles **JWT authentication**, **request routing** and **distributed rate limiting** with three swappable algorithms. Limiter state lives in **Redis**, so a limit holds across any number of gateway replicas. A **React** console shows live metrics and lets you compare the algorithms side by side. Prometheus and Grafana handle observability, and a k6 suite handles load testing.
 
 ```
@@ -142,6 +144,18 @@ mvn test
 
 21 tests: JWT issuing and verification (expiry, forged signature, wrong issuer), auth and authorization through the real filter chain, `RateLimitFilter` decisions (allow, 429 with Retry-After, fail-open, fail-closed), and the three Lua limiters against a real Redis via Testcontainers. The Redis tests include a **two-connection concurrency test proving 200 parallel requests from two "replicas" admit exactly the limit**. The Testcontainers tests are skipped automatically when Docker isn't running.
 
+## Continuous integration
+
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main`, on every pull request, and on demand:
+
+| Job | Does | Fails when |
+| --- | --- | --- |
+| `backend` | `mvn -B verify`: unit, integration and Testcontainers tests, plus the JaCoCo report and coverage gate. Publishes a coverage table to the job summary and uploads the surefire and JaCoCo reports as artifacts. | Any test fails, or coverage drops below **80% lines / 55% branches** (currently 86.5% / 60.2%; floors are in `gateway/pom.xml`) |
+| `frontend` | `npm ci && npm run build` (tsc type-check + Vite build) | Type errors or a broken build |
+| `e2e` | After both pass: `docker compose up --build --wait`, then [scripts/smoke-test.sh](../scripts/smoke-test.sh), with container logs printed on failure | Any of the 12 end-to-end checks fail (auth, routing to all 3 services, RBAC, the shared limit across ≥2 replicas, Prometheus scraping 3 gateways) |
+
+Newer pushes to the same branch cancel older runs (`concurrency`), and the workflow token is read-only.
+
 ## Project layout
 
 ```
@@ -150,6 +164,8 @@ backend-service/    one reactive dummy service, run 3× as users/orders/products
 frontend/           React + Vite + TypeScript console (Recharts), served by nginx
 infra/              nginx LB config, Prometheus scrape config, Grafana provisioning + dashboard
 loadtest/           k6 script (throughput + ratelimit scenarios)
+scripts/            end-to-end smoke test, coverage summary
+.github/workflows/  CI pipeline
 docker-compose.yml  the whole system with one command
 ```
 

@@ -1,5 +1,7 @@
 # Distributed API Gateway
 
+[![CI](https://github.com/JayKadu/distributed-api-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/JayKadu/distributed-api-gateway/actions/workflows/ci.yml)
+
 **A "front door" for web services that checks who you are, sends you to the right place, and stops anyone from sending too many requests, even when the door is run by several servers at once.**
 
 Built with **Java (Spring Boot)** on the backend, **React** on the frontend, and **Redis**, **Docker**, **Prometheus** and **Grafana** around them.
@@ -168,6 +170,21 @@ SCENARIO=ratelimit docker compose --profile loadtest run --rm k6       # fairnes
 
 ---
 
+## Automatic checks (CI)
+
+Every time code is pushed to GitHub, **GitHub Actions** automatically checks that nothing broke. The green badge at the top means the latest version passed.
+
+| Check | What it proves |
+| --- | --- |
+| 🧪 **Backend tests** | All 21 Java tests pass, including the rate limiters running against a real Redis |
+| 📏 **Coverage gate** | At least 80% of the code is exercised by tests (currently ~86%); the build fails if this drops |
+| ⚛️ **Frontend build** | The React dashboard type-checks and builds |
+| 🐳 **End-to-end smoke test** | Starts the whole system with Docker and checks login, routing, admin access, the shared rate limit across 3 gateways, and metrics |
+
+Run the same smoke test yourself while the stack is up: `scripts/smoke-test.sh`
+
+---
+
 ## What's in the folders?
 
 ```
@@ -180,6 +197,8 @@ SCENARIO=ratelimit docker compose --profile loadtest run --rm k6       # fairnes
 📁 frontend/           The dashboard website (React)
 📁 infra/              Settings for the load balancer, Prometheus and Grafana
 📁 loadtest/           The k6 speed and fairness tests
+📁 scripts/            Smoke test and coverage report helpers
+📁 .github/workflows/  The CI pipeline (GitHub Actions)
 📄 docker-compose.yml  Starts everything with one command
 📁 docs/               Deep technical documentation
 ```
@@ -224,6 +243,6 @@ Not quite. It's a learning and demo project. Before deploying, change the secret
 
 ## Built with
 
-☕ Java 17 · 🍃 Spring Boot 3 / Spring Cloud Gateway · ⚛️ React 18 + TypeScript · 🟥 Redis 7 · 🐳 Docker Compose · 📈 Prometheus · 📊 Grafana · 🧪 JUnit + Testcontainers · 🚀 k6
+☕ Java 17 · 🍃 Spring Boot 3 / Spring Cloud Gateway · ⚛️ React 18 + TypeScript · 🟥 Redis 7 · 🐳 Docker Compose · 📈 Prometheus · 📊 Grafana · 🧪 JUnit + Testcontainers + JaCoCo · 🤖 GitHub Actions · 🚀 k6
 
 **Want the details?** [docs/TECHNICAL.md](docs/TECHNICAL.md) covers the design decisions, every API endpoint, the metrics, and the full benchmark numbers.
